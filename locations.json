@@ -1,0 +1,156 @@
+{
+  "default_rulebook_pages": [
+    {
+      "page": 1,
+      "title": "General Operations",
+      "category": "default",
+      "entries": [
+        "Click an incoming ticket to inspect it.",
+        "Assign an idle employee OR fix it yourself via the map.",
+        "Ignoring a ticket until its timer runs out hurts your firm rating."
+      ]
+    },
+    {
+      "page": 2,
+      "title": "Desk & Controls",
+      "category": "default",
+      "entries": [
+        "Desk tasks must always be handled by you—employees cannot take them over.",
+        "Press ESC or click the X to close a task overlay at any time."
+      ]
+    }
+  ],
+  "locations": {
+    "subway_station": {
+      "display_name": "Central Subway",
+      "unlock_rating": 1.0,
+      "shift_length_sec": 180,
+      "desk_task": "platform_announcements",
+      "rules_per_day": 2,
+      "start_locale": "control_desk",
+      "map_room_locale": "map_room",
+      "locales": {
+        "control_desk": {
+          "name": "Control Desk",
+          "kind": "desk",
+          "can_have_emergency": false,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": []
+        },
+        "north_tunnel": {
+          "name": "North Tunnel",
+          "kind": "tunnel",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["breaker_trip"]
+        },
+        "south_tunnel": {
+          "name": "North Tunnel",
+          "kind": "tunnel",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["pipe_leak"]
+        },
+        "crossroads_hall": {
+          "name": "Lower Crossroads",
+          "kind": "crossroads",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["breaker_trip", "signal_desync"]
+        },
+        "platform_a": {
+          "name": "Platform A",
+          "kind": "area",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["pipe_leak", "breaker_trip", "signal_desync"]
+        },
+        "platform_b": {
+          "name": "Platform B",
+          "kind": "area",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["pipe_leak", "signal_desync"]
+        },
+        "platform_c": {
+          "name": "Platform C",
+          "kind": "area",
+          "can_have_emergency": true,
+          "has_emergency": false,
+          "emergency": null,
+          "possible_emergencies": ["breaker_trip", "signal_desync"]
+        }
+      },
+      "location_pages": [
+        {
+          "page": 3,
+          "title": "Subway Manual",
+          "category": "location",
+          "entries": [
+            "Platform announcements must be sent before a train arrives.",
+            "Assist passer-bys with directions using your map of the subway."
+          ]
+        }
+      ],
+      "random_rule_pool": [
+        {
+          "id": "shutoff_before_repair",
+          "title": "Main Valve Directive",
+          "text": "Main water valve MUST be shut off before any burst pipe repair is completed. Unvalved repairs will be rejected."
+        },
+        {
+          "id": "platform_b_priority",
+          "title": "Platform B Clearance",
+          "text": "Tickets on Platform B take priority over concourse alerts. Ignoring a Platform B ticket when another alert is active incurs a citation."
+        },
+        {
+          "id": "crew_restricted_breakers",
+          "title": "Electrical Authorization",
+          "text": "Employees are NOT authorized to reset high-voltage breakers. Breaker tickets must be handled directly by you."
+        },
+        {
+          "id": "rush_train_hold",
+          "title": "Express Train Hold",
+          "text": "Platform announcements may NOT be issued while a red-line alert is active on the same platform."
+        },
+        {
+          "id": "verify_ticket",
+          "title": "Direction Verification Rule",
+          "text": "When giving directions, confirm the rider's target line or platform using their ticket."
+        }
+      ],
+      "tickets": [
+        {
+          "type": "pipe_leak",
+          "label": "Burst Pipe",
+          "task_overlay": "pipe_repair",
+          "time_limit_sec": 35,
+          "payout": 120,
+          "difficulty": 1
+        },
+        {
+          "type": "breaker_trip",
+          "label": "Ticket Gate Power Out",
+          "task_overlay": "wiring_panel",
+          "time_limit_sec": 25,
+          "payout": 90,
+          "difficulty": 1
+        },
+        {
+          "type": "signal_desync",
+          "label": "Departure Board Glitch",
+          "task_overlay": "signal_tuner",
+          "time_limit_sec": 30,
+          "payout": 110,
+          "difficulty": 2
+        }
+      ]
+    }
+  }
+}
