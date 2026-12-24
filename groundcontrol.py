@@ -3,11 +3,19 @@ import random
 import math
 
 pygame.init()
-screen = pygame.display.set_mode((1000, 750))
+
+BASE_WIDTH = 1000
+BASE_HEIGHT = 750
+SCALE = 1.4
+
+WIDTH = int(BASE_WIDTH * SCALE)
+HEIGHT = int(BASE_HEIGHT * SCALE)
+
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
 clock = pygame.time.Clock()
-font = pygame.font.SysFont(None, 36)
+font = pygame.font.SysFont(None, max(16, round(36 * SCALE)))
 prompt = font.render("Press P for a popup", True, (240, 240, 240))
-prompt_rect = prompt.get_rect(center=(500, 60))
+prompt_rect = prompt.get_rect(center=(WIDTH // 2, round(60 * SCALE)))
 
 song = pygame.mixer.Sound(random.choice([
     "songs/song1.wav",
@@ -16,15 +24,25 @@ song = pygame.mixer.Sound(random.choice([
 ]))
 song.play(-1)
 
-popup_rect = pygame.Rect(350, 75, 300, 600)
+
+def scale_rect(rect, s):
+    return pygame.Rect(
+        round(rect.x * s),
+        round(rect.y * s),
+        round(rect.w * s),
+        round(rect.h * s),
+    )
+
+
+popup_rect = scale_rect(pygame.Rect(350, 75, 300, 600), SCALE)
 backdrop = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
 backdrop.fill((0, 0, 0, 100))
 
 tape = pygame.image.load("tape.png")
-tape = pygame.transform.scale(tape, (20, 40))
+tape = pygame.transform.scale(tape, (max(1, round(20 * SCALE)), max(1, round(40 * SCALE))))
 
-PIPE_RECT = pygame.Rect(430, 125, 140, 500)
-PIPE_OUTLINE = pygame.Rect(425, 120, 150, 510)
+PIPE_RECT = scale_rect(pygame.Rect(430, 125, 140, 500), SCALE)
+PIPE_OUTLINE = scale_rect(pygame.Rect(425, 120, 150, 510), SCALE)
 
 
 class Minigame:
@@ -56,15 +74,22 @@ class Minigame:
 
 class PipeMinigame(Minigame):
     """Popup minigame where the player clicks cracks on a pipe to patch leaks with tape."""
-    def __init__(self, gravity=420):
+    def __init__(self, gravity=420, scale=SCALE):
         super().__init__()
-        self.gravity = gravity
+        self.scale = scale
+        self.gravity = gravity * scale
         self.cracks = []
         self.drops = []
         self.dragging = False
         self.drag_s = None
         self.tapes = []
         self.reset()
+
+    def _random_crack_pos(self):
+        return (
+            random.randint(round(475 * self.scale), round(525 * self.scale)),
+            random.randint(round(170 * self.scale), round(580 * self.scale)),
+        )
 
     def reset(self):
         """Generate spaced, unpatched cracks and clear any active water drops."""
@@ -74,19 +99,19 @@ class PipeMinigame(Minigame):
         self.tapes = []
         new_cracks = [
             {
-                "pos": (random.randint(475, 525), random.randint(170, 580)),
+                "pos": self._random_crack_pos(),
                 "angle": random.randint(0, 359),
                 "patched": False,
-                "length": random.randint(45, 60),
+                "length": random.randint(round(45 * self.scale), round(60 * self.scale)),
             }
             for _ in range(random.randint(3, 5))
         ]
 
         # Push crack origins apart so they keep at least min_dist pixels of spacing
-        min_dist = 75
+        min_dist = 75 * self.scale
         for crack in new_cracks:
             for _ in range(100):
-                candidate = (random.randint(475, 525), random.randint(170, 580))
+                candidate = self._random_crack_pos()
                 if all(
                     math.dist(candidate, other["pos"]) >= min_dist
                     for other in new_cracks
@@ -106,8 +131,10 @@ class PipeMinigame(Minigame):
         yf = y + crack["length"] * math.sin(rad)
         return x, y, xf, yf
 
-    def _draw_tape_strip(self, surface, start_pos, end_pos, thickness=20, fill=(140, 140, 140), border=(95, 95, 95)):
+    def _draw_tape_strip(self, surface, start_pos, end_pos, thickness=None, fill=(140, 140, 140), border=(95, 95, 95)):
         """Draw a tape strip from start_pos to end_pos so the end tracks end_pos."""
+        if thickness is None:
+            thickness = 20 * self.scale
         s = pygame.math.Vector2(start_pos)
         e = pygame.math.Vector2(end_pos)
         delta = e - s
@@ -125,7 +152,7 @@ class PipeMinigame(Minigame):
             s - perp,
         ]
         pygame.draw.polygon(surface, fill, corners)
-        pygame.draw.polygon(surface, border, corners, 2)
+        pygame.draw.polygon(surface, border, corners, max(1, round(2 * self.scale)))
 
     def _point_near_segment(self, pt, a, b, radius):
         """Return True if a point near a segment from a to b."""
@@ -138,8 +165,8 @@ class PipeMinigame(Minigame):
         if seg_len_sq == 0:
             return p.distance_to(start) <= radius
 
-        t = max(0.0, min(1.0, (p - start).dot(seg) / seg_len_sq)) # Finds how far along the tape p lies
-        closest = start + seg * t # Closest point on the tape to p
+        t = max(0.0, min(1.0, (p - start).dot(seg) / seg_len_sq))
+        closest = start + seg * t
         return p.distance_to(closest) <= radius
 
     def _is_crack_covered(self, crack, threshold=0.85):
@@ -167,8 +194,12 @@ class PipeMinigame(Minigame):
             self.drag_s = event.pos
             self.dragging = True
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1 and self.dragging:
-            if self.drag_s is not None and math.dist(self.drag_s, event.pos) > 5:
-                self.tapes.append({"start": self.drag_s, "end": event.pos, "thickness": 20})
+            if self.drag_s is not None and math.dist(self.drag_s, event.pos) > 5 * self.scale:
+                self.tapes.append({
+                    "start": self.drag_s,
+                    "end": event.pos,
+                    "thickness": 20 * self.scale,
+                })
                 for crack in self.cracks:
                     if self._is_crack_covered(crack):
                         crack["patched"] = True
@@ -181,6 +212,9 @@ class PipeMinigame(Minigame):
 
     def update(self, dt, popup_rect):
         """Spawn new drops from unpatched cracks and move existing drops downward."""
+        min_speed = 140 * self.scale
+        max_speed = 240 * self.scale
+
         # Spawn drops along unpatched cracks
         for crack in self.cracks:
             if not crack["patched"] and random.random() < 0.25:
@@ -188,7 +222,7 @@ class PipeMinigame(Minigame):
                 t = random.random()
                 spawn_x = x + (xf - x) * t
                 spawn_y = y + (yf - y) * t
-                self.drops.append([spawn_x, spawn_y, random.uniform(140, 240)])
+                self.drops.append([spawn_x, spawn_y, random.uniform(min_speed, max_speed)])
 
         # Move drops downward and remove those past the popup bottom
         for drop in self.drops[:]:
@@ -201,20 +235,22 @@ class PipeMinigame(Minigame):
         """Draw the popup container, pipe, cracks, patch tape, and falling drops."""
         # Popup box + border
         pygame.draw.rect(surface, (100, 100, 100), popup_rect)
-        pygame.draw.rect(surface, (230, 230, 230), popup_rect, 4)
+        pygame.draw.rect(surface, (230, 230, 230), popup_rect, max(1, round(4 * self.scale)))
 
         # Pipe
         pygame.draw.rect(surface, (65, 65, 65), PIPE_OUTLINE)
         pygame.draw.rect(surface, (75, 75, 75), PIPE_RECT)
 
         # Cracks
+        crack_width = max(1, round(3 * self.scale))
         for crack in self.cracks:
             x, y, xf, yf = self._crack_endpoints(crack)
-            pygame.draw.line(surface, (40, 40, 40), (x, y), (xf, yf), 3)
+            pygame.draw.line(surface, (40, 40, 40), (x, y), (xf, yf), crack_width)
 
         # Water drops above tape
+        drop_radius = max(1, round(4 * self.scale))
         for drop in self.drops:
-            pygame.draw.circle(surface, (80, 170, 255), (int(drop[0]), int(drop[1])), 4)
+            pygame.draw.circle(surface, (80, 170, 255), (int(drop[0]), int(drop[1])), drop_radius)
 
         # Tape strips clipped to the pipe
         surface.set_clip(PIPE_RECT)
@@ -227,7 +263,7 @@ class PipeMinigame(Minigame):
                 surface,
                 self.drag_s,
                 pygame.mouse.get_pos(),
-                thickness=20,
+                thickness=20 * self.scale,
                 fill=(165, 165, 165),
                 border=(220, 220, 220),
             )
@@ -240,7 +276,7 @@ class PipeMinigame(Minigame):
 
 
 # Main game loop
-pipe_game = PipeMinigame(gravity=420)
+pipe_game = PipeMinigame(gravity=420, scale=SCALE)
 active_popup: Minigame | None = None
 
 running = True
@@ -274,8 +310,7 @@ while running:
 
     # Main game background
     screen.fill((100, 100, 100))
-    if active_popup is None:
-        screen.blit(prompt, prompt_rect)
+    screen.blit(prompt, prompt_rect)
 
     # Active popup layer
     if active_popup is not None:
