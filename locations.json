@@ -129,25 +129,22 @@
         {
           "type": "pipe_leak",
           "label": "Burst Pipe",
-          "task_overlay": "pipe_repair",
           "time_limit_sec": 35,
-          "payout": 120,
+          "payout": 25,
           "difficulty": 1
         },
         {
           "type": "breaker_trip",
           "label": "Ticket Gate Power Out",
-          "task_overlay": "wiring_panel",
           "time_limit_sec": 25,
-          "payout": 90,
+          "payout": 35,
           "difficulty": 1
         },
         {
           "type": "signal_desync",
           "label": "Departure Board Glitch",
-          "task_overlay": "signal_tuner",
           "time_limit_sec": 30,
-          "payout": 110,
+          "payout": 50,
           "difficulty": 2
         }
       ]
