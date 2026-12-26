@@ -24,13 +24,16 @@ score = 0
 score_text = font.render(f"{score}", True, (240, 240, 240))
 score_rect = score_text.get_rect(center=(40, 40))
 
-# Pick a random track and loop it indefinitely
+# Loop the title music on the menu; a random shift track takes over when play starts
+title_song = pygame.mixer.Sound("songs/title.wav")
 song = pygame.mixer.Sound(random.choice([
     "songs/song1.wav",
     "songs/song2.wav",
     "songs/song3.wav",
+    "songs/night_shift.wav",
+    "songs/rush_hour.wav",
 ]))
-song.play(-1)
+title_song.play(-1)
 
 def scale_rect(base, s):
     """Scale a base-resolution size or coordinate by factor s (at least 1 px)."""
@@ -545,6 +548,8 @@ while running:
                 running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
                 state = "playing"
+                title_song.stop()
+                song.play(-1)
 
         screen.fill((30, 30, 35))
         title = font.render("GROUND CONTROL", True, (255, 255, 255))
