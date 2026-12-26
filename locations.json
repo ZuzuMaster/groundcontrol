@@ -47,7 +47,7 @@
           "possible_emergencies": ["breaker_trip"]
         },
         "south_tunnel": {
-          "name": "North Tunnel",
+          "name": "South Tunnel",
           "kind": "tunnel",
           "can_have_emergency": true,
           "has_emergency": false,

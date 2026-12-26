@@ -32,17 +32,12 @@ song = pygame.mixer.Sound(random.choice([
 ]))
 song.play(-1)
 
-def scale_rect(rect, s):
-    """Scale a base-resolution Rect by factor s."""
-    return pygame.Rect(
-        round(rect.x * s),
-        round(rect.y * s),
-        round(rect.w * s),
-        round(rect.h * s),
-    )
+def scale_rect(base, s):
+    """Scale a base-resolution size or coordinate by factor s (at least 1 px)."""
+    return max(1, round(base * s))
 
 # Shared popup container and semi-transparent dim overlay
-popup_rect = scale_rect(pygame.Rect(350, 75, 300, 600), SCALE)
+popup_rect = pygame.Rect(scale_rect(350, SCALE), scale_rect(75, SCALE), scale_rect(300, SCALE), scale_rect(600, SCALE))
 backdrop = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
 backdrop.fill((0, 0, 0, 100))
 
@@ -51,11 +46,11 @@ tape = pygame.image.load("tape.png")
 tape = pygame.transform.scale(tape, (max(1, round(20 * SCALE)), max(1, round(40 * SCALE))))
 
 # Pipe and breaker panel bounds
-PIPE_RECT = scale_rect(pygame.Rect(430, 125, 140, 500), SCALE)
-PIPE_OUTLINE = scale_rect(pygame.Rect(425, 120, 150, 510), SCALE)
+PIPE_RECT = pygame.Rect(scale_rect(430, SCALE), scale_rect(125, SCALE), scale_rect(140, SCALE), scale_rect(500, SCALE))
+PIPE_OUTLINE = pygame.Rect(scale_rect(425, SCALE), scale_rect(120, SCALE), scale_rect(150, SCALE), scale_rect(510, SCALE))
 
-BREAKER_RECT = scale_rect(pygame.Rect(380, 205, 240, 340), SCALE)
-BREAKER_OUTLINE = scale_rect(pygame.Rect(375, 200, 250, 350), SCALE)
+BREAKER_RECT = pygame.Rect(scale_rect(380, SCALE), scale_rect(205, SCALE), scale_rect(240, SCALE), scale_rect(340, SCALE))
+BREAKER_OUTLINE = pygame.Rect(scale_rect(375, SCALE), scale_rect(200, SCALE), scale_rect(250, SCALE), scale_rect(350, SCALE))
 
 class Minigame:
     """Base interface that every popup minigame implements for the main loop."""
@@ -107,6 +102,7 @@ class BreakerMinigame(Minigame):
         super().reset()
         self.dragging = False
         self.switch_flipped = False
+        self.dragging_switch = False
         self.dragged_fuse = None
         self.switch_rect = None
 
@@ -147,17 +143,19 @@ class BreakerMinigame(Minigame):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
             self.reset()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.switch_rect is None:
+                return
             pos = event.pos
 
             # Drag main switch only after all slots are fixed
-            if hasattr(self, "switch_rect") and self.switch_rect.collidepoint(pos):
+            if self.switch_rect.collidepoint(pos):
                 if self.slots and all(slot["fixed"] for slot in self.slots):
                     self.dragging_switch = True
                     self.switch_drag_start_y = pos[1]
                     self.switch_drag_y = 0
                 return
             # Pick up an unplaced or wrong fuse and clear its old slot
-            elif hasattr(self, "fuse_rects"):
+            else:
                 for fuse, rect in zip(self.fuses, self.fuse_rects):
                     if not fuse["correct"] and rect.collidepoint(pos):
                         if fuse["placed"] and fuse["location"] is not None:
@@ -174,7 +172,7 @@ class BreakerMinigame(Minigame):
             # Complete switch pull to win
             if self.dragging_switch:
                 drag_distance = event.pos[1] - self.switch_drag_start_y
-                if drag_distance >= 18 and self.slots and all(slot["fixed"] for slot in self.slots):
+                if drag_distance >= scale_rect(18, self.scale) and self.slots and all(slot["fixed"] for slot in self.slots):
                     self.switch_flipped = True
                     self.result = "won"
                 self.dragging_switch = False
@@ -189,7 +187,7 @@ class BreakerMinigame(Minigame):
             if self.dragged_fuse is not None and hasattr(self, "slot_rects"):
                 for i, (slot, slot_rect) in enumerate(zip(self.slots, self.slot_rects)):
                     location = i + 1
-                    if slot["answered"] == True or not slot_rect.inflate(16, 16).collidepoint(pos):
+                    if slot["answered"] == True or not slot_rect.inflate(scale_rect(16, self.scale), scale_rect(16, self.scale)).collidepoint(pos):
                         pass
                     else:
                         self.dragged_fuse["placed"] = True
@@ -218,7 +216,7 @@ class BreakerMinigame(Minigame):
         # Clamp vertical switch pull distance between 0 and 24 px
         if self.dragging_switch:
             raw_dy = pygame.mouse.get_pos()[1] - self.switch_drag_start_y
-            self.switch_drag_y = max(0, min(24, raw_dy))
+            self.switch_drag_y = max(0, min(scale_rect(24, self.scale), raw_dy))
         else:
             self.switch_drag_y = 0
 
@@ -236,7 +234,7 @@ class BreakerMinigame(Minigame):
         """Draw the popup, breaker box, slots, lights, switch, and fuses."""
         # Popup box + border
         pygame.draw.rect(surface, (100, 100, 100), popup_rect)
-        pygame.draw.rect(surface, (230, 230, 230), popup_rect, 4)
+        pygame.draw.rect(surface, (230, 230, 230), popup_rect, scale_rect(4, self.scale))
 
         # Breaker box
         pygame.draw.rect(surface, (65, 65, 65), BREAKER_OUTLINE)
@@ -244,9 +242,9 @@ class BreakerMinigame(Minigame):
 
         # Slots + indicator lights
         num_slots = len(self.slots)
-        slot_w = 40
-        slot_h = 60
-        slot_gap = 12
+        slot_w = scale_rect(40, self.scale)
+        slot_h = scale_rect(60, self.scale)
+        slot_gap = scale_rect(12, self.scale)
         total_slots_w = num_slots * slot_w + max(0, num_slots - 1) * slot_gap
         slots_start_x = BREAKER_RECT.centerx - total_slots_w // 2
 
@@ -261,7 +259,7 @@ class BreakerMinigame(Minigame):
             )
             self.slot_rects.append(slot_rect)
             pygame.draw.rect(surface, (45, 45, 45), slot_rect)
-            pygame.draw.rect(surface, self._color_rgb(slot.get("correct")), slot_rect, 3)
+            pygame.draw.rect(surface, self._color_rgb(slot.get("correct")), slot_rect, scale_rect(3, self.scale))
 
             if self.lights[i] == "none":
                 light_color = (200, 200, 200)
@@ -269,20 +267,20 @@ class BreakerMinigame(Minigame):
                 light_color = (220, 115, 115)
             elif self.lights[i] == "right":
                 light_color = (80, 240, 110)
-            pygame.draw.circle(surface, light_color, (slot_rect.centerx, slot_rect.top - 22), 9)
+            pygame.draw.circle(surface, light_color, (slot_rect.centerx, slot_rect.top - scale_rect(22, self.scale)), scale_rect(9, self.scale))
 
         # Main breaker switch
-        base_switch_rect = pygame.Rect(BREAKER_RECT.centerx - 42, BREAKER_RECT.bottom - 65, 84, 46)
+        base_switch_rect = pygame.Rect(BREAKER_RECT.centerx - scale_rect(42, self.scale), BREAKER_RECT.bottom - scale_rect(65, self.scale), scale_rect(84, self.scale), scale_rect(46, self.scale))
         self.switch_rect = base_switch_rect.move(0, self.switch_drag_y)
         switch_color = (210, 80, 80)
         pygame.draw.rect(surface, switch_color, self.switch_rect)
-        pygame.draw.rect(surface, (195, 65, 65), self.switch_rect, 3)
+        pygame.draw.rect(surface, (195, 65, 65), self.switch_rect, scale_rect(3, self.scale))
 
         # Fuses
         num_fuses = len(self.fuses)
         fuse_w = slot_w
         fuse_h = slot_h
-        fuse_gap = 14
+        fuse_gap = scale_rect(14, self.scale)
         total_fuses_w = num_fuses * fuse_w + max(0, num_fuses - 1) * fuse_gap
         fuses_start_x = popup_rect.centerx - total_fuses_w // 2
 
@@ -292,13 +290,13 @@ class BreakerMinigame(Minigame):
         for i, fuse in enumerate(self.fuses):
             if fuse["placed"] and fuse["location"] in (1, 2, 3, 4):
                 target_slot = self.slot_rects[fuse["location"] - 1]
-                fuse_rect = pygame.Rect(0, 0, fuse_w - 8, fuse_h - 10)
+                fuse_rect = pygame.Rect(0, 0, fuse_w - scale_rect(8, self.scale), fuse_h - scale_rect(10, self.scale))
                 fuse_rect.center = target_slot.center
             else:
                 fuse["location"] = None
                 fuse_rect = pygame.Rect(
                     fuses_start_x + i * (fuse_w + fuse_gap),
-                    popup_rect.bottom - fuse_h - 15,
+                    popup_rect.bottom - fuse_h - scale_rect(15, self.scale),
                     fuse_w,
                     fuse_h,
                 )
@@ -560,6 +558,8 @@ while running:
             if event.type == pygame.QUIT:
                 running = False
             elif active_popup is not None:
+                if active_popup.is_done():
+                    continue
                 # Press ESC to close the active popup
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                     active_popup.result = "closed"
