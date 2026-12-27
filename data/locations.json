@@ -33,23 +33,20 @@
         "control_desk": {
           "name": "Control Desk",
           "kind": "desk",
-          "can_have_emergency": false,
           "has_emergency": false,
           "emergency": null,
-          "possible_emergencies": []
+          "possible_emergencies": ["lost_customer", "platform_announcements"]
         },
         "north_tunnel": {
           "name": "North Tunnel",
           "kind": "tunnel",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
-          "possible_emergencies": ["breaker_trip"]
+          "possible_emergencies": ["breaker_trip", "lost_customer"]
         },
         "south_tunnel": {
           "name": "South Tunnel",
           "kind": "tunnel",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
           "possible_emergencies": ["pipe_leak"]
@@ -57,15 +54,13 @@
         "crossroads_hall": {
           "name": "Lower Crossroads",
           "kind": "crossroads",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
-          "possible_emergencies": ["breaker_trip", "signal_desync"]
+          "possible_emergencies": ["breaker_trip", "lost_customer"]
         },
         "platform_a": {
           "name": "Platform A",
           "kind": "area",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
           "possible_emergencies": ["pipe_leak", "breaker_trip", "signal_desync"]
@@ -73,7 +68,6 @@
         "platform_b": {
           "name": "Platform B",
           "kind": "area",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
           "possible_emergencies": ["pipe_leak", "signal_desync"]
@@ -81,10 +75,9 @@
         "platform_c": {
           "name": "Platform C",
           "kind": "area",
-          "can_have_emergency": true,
           "has_emergency": false,
           "emergency": null,
-          "possible_emergencies": ["breaker_trip", "signal_desync"]
+          "possible_emergencies": ["breaker_trip", "signal_desync", "lost_customer"]
         }
       },
       "location_pages": [
@@ -98,11 +91,22 @@
           ]
         }
       ],
+      "train_options": {
+        "destinations": [
+          "Peanutville",
+          "Maple Harbor",
+          "Foggy Hollow",
+          "Copper Hill",
+          "Lakeside",
+          "Old Town"
+        ],
+        "platforms": ["platform_a", "platform_b", "platform_c"]
+      },
       "random_rule_pool": [
         {
-          "id": "shutoff_before_repair",
-          "title": "Main Valve Directive",
-          "text": "Main water valve MUST be shut off before any burst pipe repair is completed. Unvalved repairs will be rejected."
+          "id": "pipes_before_breakers",
+          "title": "Water Hazard Directive",
+          "text": "Burst pipes MUST be repaired before any breaker is reset. Resetting a breaker while a burst pipe ticket is open incurs a citation."
         },
         {
           "id": "platform_b_priority",
@@ -115,9 +119,9 @@
           "text": "Employees are NOT authorized to reset high-voltage breakers. Breaker tickets must be handled directly by you."
         },
         {
-          "id": "rush_train_hold",
-          "title": "Express Train Hold",
-          "text": "Platform announcements may NOT be issued while a red-line alert is active on the same platform."
+          "id": "finish_repairs",
+          "title": "Unfinished Work Policy",
+          "text": "Once you start a repair, you must finish it. Closing a repair before it is fixed incurs a citation."
         },
         {
           "id": "verify_ticket",
@@ -135,7 +139,7 @@
         },
         {
           "type": "breaker_trip",
-          "label": "Ticket Gate Power Out",
+          "label": "Breaker Box Sparking",
           "time_limit_sec": 25,
           "payout": 35,
           "difficulty": 1
@@ -143,9 +147,23 @@
         {
           "type": "signal_desync",
           "label": "Departure Board Glitch",
-          "time_limit_sec": 30,
+          "time_limit_sec": 40,
           "payout": 50,
           "difficulty": 2
+        },
+        {
+          "type": "lost_customer",
+          "label": "Lost Customer",
+          "time_limit_sec": 25,
+          "payout": 15,
+          "difficulty": 1
+        },
+        {
+          "type": "platform_announcements",
+          "label": "Platform Announcement",
+          "time_limit_sec": 30,
+          "payout": 20,
+          "difficulty": 1
         }
       ]
     }
