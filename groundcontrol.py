@@ -6,6 +6,7 @@ from settings import SCALE, WIDTH, HEIGHT, scale_rect, music_on
 from minigames.minigame import Minigame
 from minigames.breaker_minigame import BreakerMinigame
 from minigames.pipe_minigame import PipeMinigame
+from minigames.lost_minigame import LostMinigame
 
 pygame.init()
 
@@ -20,7 +21,7 @@ time_rect = time_text.get_rect(center=(40, 40))
 ticket_font = pygame.font.SysFont(None, max(12, round(20 * SCALE)))
 ticket_title_font = pygame.font.SysFont(None, max(14, round(24 * SCALE)))
 
-cooldown = 0
+COOLDOWN = 0
 end_jingle_played = False
 
 # Load the locations file
@@ -63,9 +64,17 @@ active_ticket: dict | None = None
 minigame_factories = {
     "pipe_leak": lambda: PipeMinigame(gravity=420, scale=SCALE),
     "breaker_trip": lambda: BreakerMinigame(scale=SCALE),
+    "lost_customer": lambda: LostMinigame(scale=SCALE),
 }
 
 tickets = []
+
+# Ticket card sizing
+CARD_W = max(90, round(175 * SCALE))
+CARD_GAP = max(6, round(10 * SCALE))
+CARD_MARGIN_X = max(10, round(25 * SCALE))
+MAX_TICKETS = max(1, (WIDTH - CARD_MARGIN_X - time_rect.right) // (CARD_W + CARD_GAP))
+
 ticket_timer = 0.0
 ticket_num = 0
 tickets_solved = 0
@@ -88,6 +97,9 @@ def resolve_minigame(entry) -> Minigame | None:
 def make_ticket():
     """Starts a minigame and returns a new ticket dict, or None if unavailable."""
     global ticket_num
+
+    if len(tickets) >= MAX_TICKETS:
+        return None
 
     raw_locales = location.get("locales", [])
     locale_list = list(raw_locales.values()) if isinstance(raw_locales, dict) else list(raw_locales)
@@ -130,20 +142,17 @@ def make_ticket():
 
 def draw_tickets():
     """Draws tickets in the top-right."""
-    card_w = max(90, round(175 * SCALE))
     card_h = max(56, round(74 * SCALE))
-    gap = max(6, round(10 * SCALE))
     top_y = max(10, round(16 * SCALE))
-    margin_x = max(10, round(25 * SCALE))
-    first_right_x = WIDTH - margin_x
+    first_right_x = WIDTH - CARD_MARGIN_X
 
     for i, t in enumerate(tickets):
         if not t:
             continue
 
-        right_x = first_right_x - i * (card_w + gap)
-        left_x = right_x - card_w
-        rect = pygame.Rect(left_x, top_y, card_w, card_h)
+        right_x = first_right_x - i * (CARD_W + CARD_GAP)
+        left_x = right_x - CARD_W
+        rect = pygame.Rect(left_x, top_y, CARD_W, card_h)
         t["rect"] = rect
 
         pygame.draw.rect(screen, (245, 240, 220), rect, border_radius=4)
@@ -249,18 +258,27 @@ while running:
                 active_ticket = None
                 pygame.mouse.set_visible(True)
                 if outcome == "won":
-                    tickets_solved += 1
-                    close_ticket(finished_ticket, count_missed=False)
-                    print("Fixed!")
+                    if finished_ticket["time_left"] > 0:
+                        tickets_solved += 1
+                        close_ticket(finished_ticket, count_missed=False)
+                        print("Fixed!")
+                    else:
+                        close_ticket(finished_ticket, count_missed=True)
+                        print("Too late!")
+                elif outcome == "lost":
+                    close_ticket(finished_ticket, count_missed=True)
+                    print("Failed!")
+                else:
+                    finished_ticket["game"].reset()
 
         if state == "playing":
-            if cooldown > 0:
-                cooldown -= 1
+            if COOLDOWN > 0:
+                COOLDOWN -= 1
             elif active_popup is None and random.randrange(1000) == 123:
                 t = make_ticket()
                 if t is not None:
                     tickets.append(t)
-                cooldown = 900
+                COOLDOWN = 900
 
             ticket_timer += dt
             if ticket_timer >= 1.0:
@@ -268,7 +286,13 @@ while running:
                 time_left -= 1
                 for ticket in list(tickets):
                     ticket["time_left"] = max(0, ticket["time_left"] - 1)
-                    if ticket is not active_ticket and (ticket["time_left"] <= 0 or ticket["game"].is_done()):
+                    if ticket["time_left"] <= 0:
+                        # Shut the popup right away if its ticket just expired
+                        if ticket is active_ticket:
+                            active_popup = None
+                            active_ticket = None
+                            pygame.mouse.set_visible(True)
+                            print("Too late!")
                         close_ticket(ticket, count_missed=True)
 
             if time_left <= 0:
@@ -284,6 +308,13 @@ while running:
         if active_popup is not None:
             screen.blit(backdrop, (0, 0))
             active_popup.draw(screen, popup_rect)
+
+            # Ticket countdown in its own box just above the popup
+            color = (240, 90, 90) if active_ticket["time_left"] <= 10 else (240, 240, 240)
+            countdown = font.render(f"Time left: {active_ticket['time_left']}s", True, color)
+            countdown_rect = countdown.get_rect(midbottom=(popup_rect.centerx, popup_rect.top - scale_rect(12, SCALE)))
+            pygame.draw.rect(screen, (40, 40, 45), countdown_rect.inflate(scale_rect(20, SCALE), scale_rect(10, SCALE)), border_radius=4)
+            screen.blit(countdown, countdown_rect)
 
         pygame.display.flip()
 

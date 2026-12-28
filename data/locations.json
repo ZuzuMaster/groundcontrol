@@ -24,11 +24,9 @@
     "subway_station": {
       "display_name": "Central Subway",
       "unlock_rating": 1.0,
-      "shift_length_sec": 180,
       "desk_task": "platform_announcements",
       "rules_per_day": 2,
       "start_locale": "control_desk",
-      "map_room_locale": "map_room",
       "locales": {
         "control_desk": {
           "name": "Control Desk",
@@ -98,7 +96,13 @@
           "Foggy Hollow",
           "Copper Hill",
           "Lakeside",
-          "Old Town"
+          "Old Town",
+          "Pine Ridge",
+          "Sunburst Square",
+          "Brambleton",
+          "Cinder Flats",
+          "Whispering Pines",
+          "Saltmarsh"
         ],
         "platforms": ["platform_a", "platform_b", "platform_c"]
       },
